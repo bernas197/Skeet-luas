@@ -10,11 +10,11 @@ local secondary_weapon = ui_new_combobox("MISC", "Miscellaneous", "Secondary wea
 local extra_items = ui_new_multiselect("MISC", "Miscellaneous", "Extra items", 
     "Kevlar + Helmet", "Defuse Kit", "Tazer", "HE Grenade", "Smoke", "Molotov")
 
--- Mapas de compra para evitar ifs repetitivos
+
 local weapon_map = {
     ["AWP"] = "buy awp;",
     ["SCOUT"] = "buy ssg08;",
-    ["Auto Sniper"] = "buy g3sg1; buy sg553;",
+    ["Auto Sniper"] = "buy g3sg1; buy scar20;", -- FIXED
     ["Desert Eagle/Revolver"] = "buy deagle; buy revolver;",
     ["Five Seven"] = "buy fiveseven;"
 }
@@ -28,22 +28,40 @@ local extra_map = {
     ["Molotov"] = "buy molotov; buy incgrenade;"
 }
 
-local function on_round_prestart()
-    if not ui_get(auto_buy_enabled) then return end
+local function build_buy()
+    local cmds = {}
 
-    local buy_commands = {}
+    table.insert(cmds, weapon_map[ui_get(primary_weapon)] or "")
+    table.insert(cmds, weapon_map[ui_get(secondary_weapon)] or "")
 
-    -- Adicionar armas selecionadas à lista de compras
-    table.insert(buy_commands, weapon_map[ui_get(primary_weapon)] or "")
-    table.insert(buy_commands, weapon_map[ui_get(secondary_weapon)] or "")
-
-    -- Adicionar equipamentos extras à lista de compras
     for _, item in ipairs(ui_get(extra_items) or {}) do
-        table.insert(buy_commands, extra_map[item] or "")
+        table.insert(cmds, extra_map[item] or "")
     end
 
-    -- Executar comandos de compra
-    console_cmd(table.concat(buy_commands, " "))
+    return table.concat(cmds, " ")
 end
 
-client.set_event_callback("round_prestart", on_round_prestart)
+
+local function do_buy()
+    if not ui_get(auto_buy_enabled) then return end
+
+    local cmd = build_buy()
+
+
+    console_cmd(cmd)
+
+ 
+    client.delay_call(0.3, function()
+        console_cmd(cmd)
+    end)
+
+
+    client.delay_call(0.6, function()
+        console_cmd(cmd)
+    end)
+end
+
+
+client.set_event_callback("round_start", function()
+    client.delay_call(0.1, do_buy)
+end)
